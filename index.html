@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📞 Phone Number Formatter</title>
+    <style>
+        :root {
+            --background-color: #131313;
+            --text-color: #E0E0E0;
+            --primary-accent: #4CAF50;
+            --secondary-accent: #ff4081;
+            --warning-color: #FF9800;
+            --error-color: #f44336;
+            --surface-color: #1E1E1E;
+            --border-color: #333333;
+            --border-radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 32px 0;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-accent);
+            margin-bottom: 12px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.125rem;
+            color: #B0B0B0;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .converter-section {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 32px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .converter-section:hover {
+            border-color: var(--primary-accent);
+            box-shadow: 0 6px 30px rgba(76, 175, 80, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-color);
+            font-size: 1.1rem;
+        }
+
+        .input-textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 16px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--background-color);
+            color: var(--text-color);
+            font-size: 1rem;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            transition: var(--transition);
+            line-height: 1.5;
+        }
+
+        .input-textarea:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .input-textarea::placeholder {
+            color: #666;
+            font-style: italic;
+        }
+
+        .output-section {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 32px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .output-section.has-content {
+            border-color: var(--secondary-accent);
+            box-shadow: 0 6px 30px rgba(255, 64, 129, 0.1);
+        }
+
+        .output-section.has-errors {
+            border-color: var(--error-color);
+            box-shadow: 0 6px 30px rgba(244, 67, 54, 0.15);
+        }
+
+        .output-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-color);
+            font-size: 1.1rem;
+        }
+
+        .output-display {
+            width: 100%;
+            min-height: 120px;
+            padding: 16px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--background-color);
+            color: var(--secondary-accent);
+            font-size: 1rem;
+            font-family: 'Courier New', monospace;
+            line-height: 1.5;
+            word-wrap: break-word;
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .output-display:hover {
+            border-color: var(--secondary-accent);
+            box-shadow: 0 0 0 3px rgba(255, 64, 129, 0.1);
+        }
+
+        .output-display.copied {
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.3);
+        }
+
+        .copy-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .copy-hint.show {
+            opacity: 1;
+        }
+
+        /* Validation Alert Banner */
+        .validation-alert {
+            display: none;
+            background: rgba(244, 67, 54, 0.1);
+            border: 1px solid var(--error-color);
+            border-radius: var(--border-radius);
+            padding: 16px 20px;
+            margin-top: 16px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .validation-alert.show {
+            display: block;
+        }
+
+        .validation-alert-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            color: var(--error-color);
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .validation-alert-header .alert-icon {
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .invalid-numbers-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .invalid-numbers-list li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            padding: 6px 10px;
+            background: rgba(244, 67, 54, 0.08);
+            border-radius: 6px;
+            border-left: 3px solid var(--error-color);
+        }
+
+        .invalid-tag {
+            background: var(--error-color);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            white-space: nowrap;
+            font-family: -apple-system, sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .invalid-number-text {
+            color: #E0E0E0;
+        }
+
+        .invalid-digit-count {
+            margin-left: auto;
+            color: #aaa;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            font-family: -apple-system, sans-serif;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.875rem;
+            color: #B0B0B0;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            color: var(--primary-accent);
+        }
+
+        .stat-value.has-errors {
+            color: var(--error-color);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 24px;
+        }
+
+        /* Send Email Button */
+        .email-section {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 28px 32px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            transition: var(--transition);
+        }
+
+        .email-section-text h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 4px;
+        }
+
+        .email-section-text p {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .send-email-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #1a73e8, #1558b0);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 26px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            box-shadow: 0 4px 15px rgba(26, 115, 232, 0.3);
+            flex-shrink: 0;
+        }
+
+        .send-email-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #1e82ff, #1a68d4);
+            box-shadow: 0 6px 20px rgba(26, 115, 232, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .send-email-btn:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.3);
+        }
+
+        .send-email-btn:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .send-email-btn .btn-icon {
+            font-size: 1.15rem;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .header p {
+                font-size: 1rem;
+            }
+
+            .converter-section,
+            .output-section,
+            .email-section {
+                padding: 24px;
+            }
+
+            .input-textarea {
+                min-height: 150px;
+                font-size: 0.9rem;
+            }
+
+            .output-display {
+                min-height: 100px;
+                font-size: 0.9rem;
+            }
+
+            .stats {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .email-section {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+            }
+
+            .send-email-btn {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.75rem;
+            }
+
+            .converter-section,
+            .output-section,
+            .email-section {
+                padding: 20px;
+            }
+
+            .input-textarea,
+            .output-display {
+                padding: 12px;
+            }
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+            .input-textarea,
+            .output-display {
+                min-height: 48px;
+                font-size: 16px;
+            }
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        *:focus {
+            outline: 2px solid var(--primary-accent);
+            outline-offset: 2px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <section class="header">
+            <h1>Phone Number Converter</h1>
+            <p>Convert phone numbers with spaces into a single line of space-separated numbers without internal spaces</p>
+        </section>
+
+        <section class="converter-section">
+            <div class="input-group">
+                <label for="phoneInput">Enter phone numbers (one per line):</label>
+                <textarea
+                    id="phoneInput"
+                    class="input-textarea"
+                    placeholder="07123 456 789&#10;07234 567 891&#10;07345 678 912"
+                    aria-describedby="inputHelp"
+                ></textarea>
+            </div>
+        </section>
+
+        <section class="output-section" id="outputSection">
+            <div class="output-group">
+                <label for="phoneOutput">Converted phone numbers:</label>
+                <div
+                    id="phoneOutput"
+                    class="output-display"
+                    tabindex="0"
+                    role="textbox"
+                    aria-readonly="true"
+                    aria-label="Converted phone numbers output"
+                    title="Click to copy to clipboard"
+                >
+                    <div class="empty-state">Your converted phone numbers will appear here...</div>
+                    <div class="copy-hint" id="copyHint">Copied to clipboard!</div>
+                </div>
+            </div>
+
+            <!-- Validation Alert -->
+            <div class="validation-alert" id="validationAlert" role="alert" aria-live="polite">
+                <div class="validation-alert-header">
+                    <span class="alert-icon">⚠️</span>
+                    <span id="validationAlertTitle">Some numbers are not 11 digits</span>
+                </div>
+                <ul class="invalid-numbers-list" id="invalidNumbersList"></ul>
+            </div>
+
+            <div class="stats" id="stats" style="display: none;">
+                <div class="stat-item">
+                    <span>Numbers processed:</span>
+                    <span class="stat-value" id="numberCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Invalid numbers:</span>
+                    <span class="stat-value" id="invalidCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Characters saved:</span>
+                    <span class="stat-value" id="charactersSaved">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Email Section -->
+        <section class="email-section" id="emailSection">
+            <div class="email-section-text">
+                <h3>Send via Email</h3>
+                <p>Opens your default mail app with the converted numbers ready to send</p>
+            </div>
+            <button class="send-email-btn" id="sendEmailBtn" disabled title="Enter phone numbers above to enable">
+                <span class="btn-icon">✉️</span>
+                Send Email
+            </button>
+        </section>
+    </main>
+
+    <script>
+        class PhoneNumberConverter {
+            constructor() {
+                this.phoneInput = document.getElementById('phoneInput');
+                this.phoneOutput = document.getElementById('phoneOutput');
+                this.outputSection = document.getElementById('outputSection');
+                this.stats = document.getElementById('stats');
+                this.numberCount = document.getElementById('numberCount');
+                this.invalidCount = document.getElementById('invalidCount');
+                this.charactersSaved = document.getElementById('charactersSaved');
+                this.copyHint = document.getElementById('copyHint');
+                this.validationAlert = document.getElementById('validationAlert');
+                this.invalidNumbersList = document.getElementById('invalidNumbersList');
+                this.validationAlertTitle = document.getElementById('validationAlertTitle');
+                this.sendEmailBtn = document.getElementById('sendEmailBtn');
+
+                this.currentResult = '';
+                this.init();
+            }
+
+            init() {
+                this.phoneInput.addEventListener('input', this.handleInput.bind(this));
+                this.phoneOutput.addEventListener('click', this.copyToClipboard.bind(this));
+                this.phoneOutput.addEventListener('keydown', this.handleKeydown.bind(this));
+                this.sendEmailBtn.addEventListener('click', this.sendEmail.bind(this));
+            }
+
+            handleInput(event) {
+                const inputValue = event.target.value.trim();
+                this.convertPhoneNumbers(inputValue);
+            }
+
+            convertPhoneNumbers(input) {
+                if (!input) {
+                    this.showEmptyState();
+                    return;
+                }
+
+                const lines = input.split('\n');
+                const validNumbers = [];
+                const invalidNumbers = [];
+                let totalSpacesRemoved = 0;
+
+                lines.forEach(line => {
+                    const trimmedLine = line.trim();
+                    if (trimmedLine) {
+                        const spacesInLine = (trimmedLine.match(/\s/g) || []).length;
+                        totalSpacesRemoved += spacesInLine;
+                        const cleanedNumber = trimmedLine.replace(/\s+/g, '');
+                        if (cleanedNumber) {
+                            validNumbers.push(cleanedNumber);
+                            if (cleanedNumber.length !== 11) {
+                                invalidNumbers.push({
+                                    number: cleanedNumber,
+                                    digits: cleanedNumber.length
+                                });
+                            }
+                        }
+                    }
+                });
+
+                if (validNumbers.length === 0) {
+                    this.showEmptyState();
+                    return;
+                }
+
+                const result = validNumbers.join(' ');
+                this.currentResult = result;
+                this.displayResult(result, validNumbers.length, totalSpacesRemoved, invalidNumbers);
+            }
+
+            displayResult(result, count, spacesSaved, invalidNumbers) {
+                this.phoneOutput.textContent = result;
+                this.phoneOutput.classList.add('fade-in');
+
+                // Handle validation
+                if (invalidNumbers.length > 0) {
+                    this.outputSection.classList.add('has-content', 'has-errors');
+                    this.outputSection.classList.remove('has-content');
+                    this.showValidationAlert(invalidNumbers);
+                } else {
+                    this.outputSection.classList.add('has-content');
+                    this.outputSection.classList.remove('has-errors');
+                    this.hideValidationAlert();
+                }
+
+                this.updateStats(count, invalidNumbers.length, spacesSaved);
+                this.stats.style.display = 'flex';
+
+                // Enable/disable email button
+                this.sendEmailBtn.disabled = false;
+                this.sendEmailBtn.title = 'Send numbers via email';
+
+                setTimeout(() => {
+                    this.phoneOutput.classList.remove('fade-in');
+                }, 300);
+            }
+
+            showValidationAlert(invalidNumbers) {
+                const count = invalidNumbers.length;
+                this.validationAlertTitle.textContent =
+                    `${count} number${count !== 1 ? 's are' : ' is'} not 11 digits — please check before sending`;
+
+                this.invalidNumbersList.innerHTML = '';
+                invalidNumbers.forEach(({ number, digits }) => {
+                    const li = document.createElement('li');
+                    const tooFew = digits < 11;
+                    li.innerHTML = `
+                        <span class="invalid-tag">${tooFew ? 'Too short' : 'Too long'}</span>
+                        <span class="invalid-number-text">${number}</span>
+                        <span class="invalid-digit-count">${digits} digit${digits !== 1 ? 's' : ''}</span>
+                    `;
+                    this.invalidNumbersList.appendChild(li);
+                });
+
+                this.validationAlert.classList.add('show');
+            }
+
+            hideValidationAlert() {
+                this.validationAlert.classList.remove('show');
+            }
+
+            showEmptyState() {
+                this.phoneOutput.innerHTML = '<div class="empty-state">Your converted phone numbers will appear here...</div><div class="copy-hint" id="copyHint">Copied to clipboard!</div>';
+                this.copyHint = document.getElementById('copyHint');
+                this.outputSection.classList.remove('has-content', 'has-errors');
+                this.hideValidationAlert();
+                this.stats.style.display = 'none';
+                this.currentResult = '';
+                this.sendEmailBtn.disabled = true;
+                this.sendEmailBtn.title = 'Enter phone numbers above to enable';
+            }
+
+            updateStats(count, invalid, spacesSaved) {
+                this.numberCount.textContent = count;
+                this.charactersSaved.textContent = spacesSaved;
+                this.invalidCount.textContent = invalid;
+
+                const invalidEl = document.getElementById('invalidCount');
+                if (invalid > 0) {
+                    invalidEl.classList.add('has-errors');
+                } else {
+                    invalidEl.classList.remove('has-errors');
+                    invalidEl.style.color = 'var(--primary-accent)';
+                }
+            }
+
+            sendEmail() {
+                if (!this.currentResult) return;
+
+                const recipient = 'lab@prntechnicalservices.com';
+                const subject = encodeURIComponent('Tenant Phone Numbers');
+                const body = encodeURIComponent(this.currentResult);
+                const mailtoLink = `mailto:${recipient}?subject=${subject}&body=${body}`;
+
+                window.location.href = mailtoLink;
+            }
+
+            async copyToClipboard() {
+                const text = this.phoneOutput.textContent;
+
+                if (!text || text.includes('Your converted phone numbers will appear here')) {
+                    return;
+                }
+
+                try {
+                    await navigator.clipboard.writeText(text);
+                    this.showCopyFeedback();
+                } catch (err) {
+                    this.fallbackCopyToClipboard(text);
+                }
+            }
+
+            fallbackCopyToClipboard(text) {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                textArea.style.top = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+
+                try {
+                    document.execCommand('copy');
+                    this.showCopyFeedback();
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                }
+
+                document.body.removeChild(textArea);
+            }
+
+            showCopyFeedback() {
+                this.phoneOutput.classList.add('copied');
+                const hint = document.getElementById('copyHint');
+                if (hint) hint.classList.add('show');
+
+                setTimeout(() => {
+                    this.phoneOutput.classList.remove('copied');
+                    if (hint) hint.classList.remove('show');
+                }, 2000);
+            }
+
+            handleKeydown(event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    this.copyToClipboard();
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new PhoneNumberConverter();
+        });
+    </script>
+</body>
+</html>
